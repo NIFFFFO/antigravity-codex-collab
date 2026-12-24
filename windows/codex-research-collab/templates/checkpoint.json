@@ -1,0 +1,105 @@
+{
+  "checkpoint_id": "EXAMPLE-01",
+  "status": "pending",
+  "paused": false,
+  "cancelled": false,
+  "completed": false,
+  "revoked": false,
+  "branch": "",
+  "base_sha": "",
+  "worktree_fingerprint": "",
+  "breakpoint": "",
+  "tests": "",
+  "exhaustion_confirmed": false,
+  "one_shot_available": false,
+  "checks": {
+    "notified_in_current_chat": false,
+    "authorized": false,
+    "worker_stopped": false,
+    "changes_and_tests_checked": false,
+    "checkpoint_saved": false,
+    "baseline_reconciled": false,
+    "jobs_still_pending": false,
+    "no_active_duplicate": false,
+    "privacy_checked": false,
+    "no_extra_cost": false
+  },
+  "snapshot": {},
+  "jobs": [
+    {
+      "id": "T01",
+      "attempt": "",
+      "first_pending": true,
+      "role": "independent",
+      "depends": [],
+      "status": "pending",
+      "within_scope_no_extra_cost": false,
+      "ticket_sha256": "",
+      "mode": "review"
+    },
+    {
+      "id": "T02",
+      "attempt": "",
+      "first_pending": true,
+      "role": "core",
+      "depends": [],
+      "status": "pending",
+      "within_scope_no_extra_cost": false,
+      "ticket_sha256": "",
+      "mode": "review"
+    },
+    {
+      "id": "T03",
+      "attempt": "",
+      "first_pending": true,
+      "role": "assigned",
+      "depends": [],
+      "status": "pending",
+      "within_scope_no_extra_cost": false,
+      "ticket_sha256": "",
+      "mode": "review"
+    },
+    {
+      "id": "T04",
+      "attempt": "",
+      "first_pending": true,
+      "role": "crosscheck",
+      "depends": [
+        "T02"
+      ],
+      "status": "pending",
+      "within_scope_no_extra_cost": false,
+      "ticket_sha256": "",
+      "mode": "review"
+    },
+    {
+      "id": "T05",
+      "attempt": "",
+      "first_pending": true,
+      "role": "independent",
+      "depends": [
+        "T04"
+      ],
+      "status": "pending",
+      "within_scope_no_extra_cost": false,
+      "ticket_sha256": "",
+      "mode": "review"
+    },
+    {
+      "id": "T06",
+      "attempt": "",
+      "first_pending": true,
+      "role": "independent",
+      "depends": [
+        "T05"
+      ],
+      "status": "pending",
+      "within_scope_no_extra_cost": false,
+      "ticket_sha256": "",
+      "mode": "review"
+    }
+  ],
+  "quota_check": {},
+  "last_reset_at": 0,
+  "timer_state": "none"
+}

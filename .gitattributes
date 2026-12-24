@@ -1,0 +1,3 @@
+windows/** -text
+*.zip binary
+README.md text eol=lf

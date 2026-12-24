@@ -1,0 +1,16 @@
+{
+  "id": "T02-implement",
+  "goal": "保持函数签名，修复 masked_mean 对全空输入的处理，返回零且不引入 NaN。",
+  "context": [
+    "src/metrics.py",
+    "tests/test_metrics.py"
+  ],
+  "allow": [
+    "src/metrics.py",
+    "tests/test_metrics.py"
+  ],
+  "checks": [
+    "python -B -m pytest -q -p no:cacheprovider tests/test_metrics.py",
+    "复核全空、部分掩码和正常输入。"
+  ]
+}
