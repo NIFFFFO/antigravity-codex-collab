@@ -1,42 +1,80 @@
-# Antigravity 调用 Codex CLI
+# Antigravity × Codex 协作工具 · Windows v1.1.0 RC3
 
-## 协作规则
+在 Antigravity 里把代码审查、研究分析或指定文件的修改交给 Codex。也可以在 Codex 里请 Gemini 独立复核一段脱敏文本。两端各用自己的登录账号。普通任务默认独立完成，开关只控制派单权限。社区项目，与 Google、OpenAI 无官方隶属关系。
 
-| 场景 | 执行规则 |
-| --- | --- |
-| 启动协作 | 两端默认独立工作。用户明确要求跨工具协作后，Antigravity 才按授权调度，无需逐单确认。 |
-| 模型 | 新工单默认 `-Model auto`，按签名 CLI 的可见目录选择可识别的最新稳定通用旗舰。明确点名优先。续跑沿用原模型和档位。目录有歧义或不支持所需档位时停单，保留原配置。 |
-| 推理强度 | 用户明确指定优先，Antigravity 在授权范围内的建议次之，默认 High。常规范围为 Low、Medium、High、Extra High（`xhigh`）、Max。Ultra 和 Persistent 需要用户对本次任务明确点名。 |
-| 执行边界 | `review`、`research` 只读。`implement` 仅允许写授权清单中的文件。个人信息、凭据和敏感材料限本机，在线工单只使用经隐私检查的内容。Codex 只接单，Antigravity 统一复核差异、测试和 Git 交付。 |
-| 套餐保护 | 只用实时核实的套餐余量。额度耗尽、状态不明或已知收费时停单。禁止自动使用重置卡、付费 Credits、充值、购买或切换付费 API。预检无法预留额度，并发和单次请求跨限仍存在服务端自动抵扣风险。 |
-| 额度耗尽 | 先在原会话报告断点、继续项、挂起项和可信重置时间。Antigravity 可继续授权内的独立工作，核心、指定 Codex、双模型复核和相关依赖挂起。 |
-| 本机恢复 | 原会话使用一次性 `schedule`。复核时仍耗尽且有更晚的可信重置时间，可按新时间再约一次。客户端启动用 Sidecar，休眠恢复用有待办时才注册的 Windows 电源事件，三个入口共用本机断点和执行锁。核实额度、授权、基线、依赖、原进程停写和防重后才恢复。无固定轮询、系统计划任务或云端托管。 |
+## 从哪里开始
 
-## 在另一台 Windows 电脑部署
+解压到本机非同步目录。双击 `preview.cmd` 可单独试用界面，预览写入 %LOCALAPPDATA%\CollabPanelPreview，不会改动正式设置。双击 `setup.cmd`，首次使用选 **1** 看计划，选 **2** 安装，已安装未改动的 v1.0.0 选 **3** 升级。安装后重开客户端，双击桌面「AI 协作开关」。首次安装默认独立模式，不会自动开始推理。
 
-1. 安装 Antigravity 桌面客户端、Python 3.10+、Git 和 OpenAI 签名的 Codex CLI。当前启动器要求 CLI 至少 0.177.1，且支持 `exec --no-subagents --ephemeral --json`。在新机用 ChatGPT 账户登录 Codex。签名与版本合格的 CLI 可位于 Codex 本地安装目录或 PATH。 [Codex CLI 官方安装和登录说明](https://learn.chatgpt.com/docs/cli)
-2. 把 ZIP 拷到新机的非同步目录并解压。在解压后的部署目录打开 PowerShell，用同一个本机 Python 执行以下三条命令。默认命令只输出路径和备份计划。`--install` 写入技能、两端最小规则和 Sidecar 配置。配置会使用实际 Python 路径。
-3. 在 Antigravity 的 **Automations** 中启用「科研协作断点检查」，再在方便时重开客户端。首次启动无待办时，Sidecar 一次检查后退出。未启用 Sidecar 时可正常手动派单，客户端重新启动时的自动断点检查依赖它。 [Antigravity Sidecar 文档](https://antigravity.google/docs/sidecars/)
-4. 新开 Antigravity 会话，让它对部署包内的合成示例运行只读预检。输出应显示 `status=preview`、`model_source=auto`、`effort=high`、`billing=not_checked`、`worker_started=false`。以下 `--verify` 已通过同一个入口执行这项预检，也会核对 CLI 签名与 ChatGPT 登录。
+| 面板模式 | 从 Antigravity 发起 | 从 Codex 发起 |
+| --- | --- | --- |
+| 独立使用 | 关闭 | 关闭 |
+| Antigravity 主导 | Codex 审查、研究或按清单修改 | 关闭 |
+| Codex 主导 | 关闭 | Gemini 只读文本审查 |
+| 双向协作 | 可用 | 可用 |
+
+模式点击立即生效，模型需点「保存模型设置」。开关按 Windows 用户生效，关闭后拦截新派单和正向自动恢复，不终止已运行的进程，不撤销客户端已有提醒。受委派执行端不能再次派单。
+
+## 安装条件
+
+- Windows、本地 NTFS 目录、Windows PowerShell 5.1、[Git for Windows](https://git-scm.com/downloads/win)、[Python 3.10+](https://www.python.org/downloads/windows/)，包含 pythonw 和 Tk。仅使用标准库。菜单要求 python.exe 在 PATH 中，也可以直接用完整解释器路径运行下方命令。
+- 正向需要 [Antigravity](https://antigravity.google/) 和已用 ChatGPT 登录的 [Codex CLI](https://learn.chatgpt.com/docs/cli)。检查 OpenAI 签名、版本至少 0.177.1 和三个必要的 exec 参数。会搜索本地安装目录、PATH 和 Codex Windows 应用。
+- 反向另需 [Antigravity CLI](https://antigravity.google/docs/install/) 和个人 Google 登录。使用 Google LLC 有效签名的 agy.exe。依次检查本机协作目录下的 bidirectional、用户 .local/bin 和 PATH。缺少反向 CLI 不影响正向使用。安装器不下载第三方程序、不代为登录、不更改系统 PATH。
+- 「检查环境」仅检查两端 CLI 签名及基本参数，不验证账号额度或所选模型的可用性。
+
+## 安装、升级和回退
+
+在解压目录打开 PowerShell。按需要选择一条命令，不要依次执行全部命令。
 
 ```powershell
-python.exe -I -B -S -X utf8 .\deploy.py
-python.exe -I -B -S -X utf8 .\deploy.py --install
-python.exe -I -B -S -X utf8 .\deploy.py --verify
+python.exe -I -B -S -X utf8 .\deploy.py                 # 只看首次安装计划
+python.exe -I -B -S -X utf8 .\deploy.py --install       # 首次安装
+python.exe -I -B -S -X utf8 .\deploy.py --upgrade       # 原版 1.0.0 → 1.1.0
+python.exe -I -B -S -X utf8 .\deploy.py --verify-files  # 只核对安装文件、链接和规则
+python.exe -I -B -S -X utf8 .\deploy.py --verify        # 另查 Codex 登录和合成示例预检
+python.exe -I -B -S -X utf8 .\deploy.py --rollback      # 仅回退本安装器完成的升级
 ```
 
-若 `python.exe` 未加入 PATH，将命令开头换成 `& '新机上 Python 的完整路径'`。若新机已有统一的 Skills 存放目录，给预检与安装都加上 `--skills-root 'E:\AgentSkills'`，路径按实际修改。技能的两个客户端共享入口始终为 `~/.agents/skills/codex-research-collab`。已有 Skills Junction 时复用其目标。新建时有 `D:\AgentSkills` 则使用该目录，否则使用 `%LOCALAPPDATA%\AgentSkills`。断点统一留在 `%LOCALAPPDATA%\CodexResearchCollab\collab-state-v1`，每台电脑创建自己的新工单。
+- 先关掉正在工作的两端、处理未结工单，已有开关时切到独立模式。升级校验旧版技能清单、规则标记和 Sidecar，不覆盖定制版、同名快捷方式或额外文件。规则段前后的个人内容保留。原安装的 Python 路径必须仍有效。升级后如改过技能或协作规则，回退也会停止。回退后 v1.0.0 没有面板开关，重新按原版协作规则工作。
+- 安装位置默认为 `%LOCALAPPDATA%\AgentSkills`，首次安装可用 `--skills-root` 指定技能父目录。共享入口为 `~/.agents/skills/codex-research-collab` 和 `~/.gemini/config/skills/codex-research-collab`。会在 `~/.codex/AGENTS.md`、`~/.gemini/GEMINI.md` 中维护带注释标记的协作段。
+- 规则备份在 `%LOCALAPPDATA%\CodexResearchCollab\backups`，升级前技能保留在安装目录旁的 `codex-research-collab.backup-v1.0.0`。面板设置、断点和额度检查记录只存本机。首次安装没有旧版本可回退。手工卸载前先停用自动化并处理待办，只移除本工具安装的入口、技能、Sidecar 和两端规则标记段，保留个人改动。
+- 安装器写入 `~/.gemini/config/sidecars/codex-research-resume/sidecar.json`。需要启动时检查待办，可在 Antigravity 的 Automations 中自行启用「科研协作断点检查」。这不是手动派单的前提。
 
-安装遇到同名 Skill、Sidecar 或已有协作规则会停止。若目标机已配置协作，请先对照包内规则片段和原机配置逐项合并。安装会备份现有 `GEMINI.md`、`AGENTS.md`，在末尾用注释标记追加协作段落。回退时先关闭 Automations 中的该 Sidecar，移除本次安装的 Sidecar、共享入口和对应技能目录。两份规则仅还原安装追加的段落，保留其后修改。已授权待办先在原会话处理。
+## 使用示例
 
-## 首次调用
+**在 Antigravity 中先预检**
 
-普通询问或拟方案无需派单。授权示例可以这样写。
+> 这次请与 Codex 协作，检查示例 src/metrics.py 对空输入的处理。只做只读预检，报告模型、推理强度和技能候选，不启动在线推理。
 
-> 这次允许 Antigravity 和 Codex 协作。请让 Codex 对合成示例做只读审查，自动选择模型，使用默认强度，只用套餐额度。派单前先给出预检回执。
+预检应返回 `status=preview`、`worker_started=false` 和 `billing=not_checked`。正式派单需明确授权和完成隐私检查。
 
-`-CheckUsage` 只核对型号和套餐，不启动推理。`-Run` 会启动在线 Codex，须先完成授权和隐私核验。实际派单和恢复按随包 Skill 进行。到点唤醒后仍需验证额度恢复。 [Antigravity 一次性定时器](https://antigravity.google/docs/commands/schedule/) · [OpenAI App Server](https://learn.chatgpt.com/docs/app-server)
+**在 Codex 中请求独立审查**
 
-- [共享技能及使用入口](codex-research-collab/SKILL.md)
-- [参数、工单和调用示例](codex-research-collab/references/delegation.md)
-- [接管、断点和预约规则](codex-research-collab/references/recovery.md)
+> 这次请让 Gemini 只读复核下面这段脱敏代码，找出边界条件。你再验证它的建议，不修改文件。
+
+反向支持直接传入文字，也支持 `--mode review`（代码审查）和 `--mode research`（研究分析）两种只读工单。只传经授权的脱敏文本，总计最多 64 KiB。工单的 `context` 列出的文件会按完整 UTF-8 正文发送，勿列入敏感材料。`allow` 必须为空，不接受反向技能委派。仅需部分内容时直接用文本输入。
+
+在解压目录运行下面的命令仅预检示例，不发送文件正文。
+
+```powershell
+python.exe -I -B -S -X utf8 .\codex-research-collab\scripts\ask_antigravity.py --mode review --project .\demo --task .\codex-research-collab\templates\review.json
+```
+
+使用严格工具权限和单次会话参数，禁用额外 AI Credits，不进行反向自动续跑。没有有效签名、缺少登录、模型不在目录或额度数据不明时停止。收到的建议需由主会话核实。
+
+## 模型和技能
+
+- 新工单默认 Codex `auto` / `medium`，Gemini `gemini-4-neon-high`。两行分别选择模型和推理强度。Codex 模型来自本机缓存或内置候选，支持手动输入。Antigravity 可选 gemini-4-neon、gemini-helium 或填写不含强度后缀的模型名，强度单独选择，保存时自动组合。候选项不是账号可用性证明。反向要求所选型号属于已识别的 Gemini 共用额度组，无法确认时停止。明确点名的 Codex 参数优先，断点沿用原单。面板不改变两个客户端的独立聊天设置。
+- 正向自动匹配本机 `~/.agents/skills` 和 `~/.codex/skills` 中的普通技能目录。可在目标中点名 `$python-ml-workflow`，或设置工单字段 `"skills": ["python-ml-workflow"]`。不自动信任单个技能的外部目录链接、重名技能、协作工具自身或带隐式禁用标志的技能。手动点名会附上对应技能文档，发出前需检查其中的隐私和授权。候选不代表模型确实使用了技能。技能不能解锁插件、网络或脚本执行。
+- 在线调用会把工单或审查材料交给相应提供方。预检不预留额度，其他会话并发使用仍可能跨限。不要传入敏感数据。正向写入清单靠指令和差异审计约束，无法保证操作系统级逐文件隔离，请用独立工作树和干净的任务分支。反向严格工具策略也不能代替对本机 CLI 配置与上下文的审查。
+
+详见 [协作规则](codex-research-collab/SKILL.md)、[工单参数](codex-research-collab/references/delegation.md)、[权限](codex-research-collab/references/permissions.md) 和 [断点恢复](codex-research-collab/references/recovery.md)。
+
+## English quick start
+
+Extract locally on Windows. Run `setup.cmd`, choose 1 to preview, 2 for a fresh install, or 3 to upgrade an unmodified v1.0.0. Restart your clients. Open the desktop switch and select the allowed direction. Each task still needs explicit authorization. Codex can perform scoped work. Gemini receives a text-only review request. The installer does not include either vendor's CLI or sign in for you.
+
+
+## RC3 上下文控制
+
+对自包含的只读问题，在目标或验收条件中写明“禁止调用任何工具”或“no tools”。当 context 和 allow 均为空且未点名技能时，Codex 跳过技能索引并关闭 shell，使用精简任务指令。涉及文件、写入或点名技能的工单保留原工作流程。Gemini 使用工作区内独立文本审查配置，需要支持 --agent 和自定义组件的 Antigravity CLI。若无法加载配置，停止并报告，不自动发起第二次请求。CLI 的 usage 字段用于观察单次调用开销，不代表最终账单。

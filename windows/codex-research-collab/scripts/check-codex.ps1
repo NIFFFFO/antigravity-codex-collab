@@ -14,6 +14,12 @@ try {
             Get-ChildItem -LiteralPath $base -Directory | ForEach-Object { Join-Path $_.FullName 'codex.exe' }
         }
         Get-Command codex.exe -All -CommandType Application -ErrorAction SilentlyContinue | ForEach-Object { $_.Source }
+        # Antigravity may not inherit the Codex desktop process's private PATH.
+        if (Get-Command Get-AppxPackage -ErrorAction SilentlyContinue) {
+            Get-AppxPackage -Name OpenAI.Codex -ErrorAction SilentlyContinue | ForEach-Object {
+                if ($_.InstallLocation) { Join-Path $_.InstallLocation 'app\resources\codex.exe' }
+            }
+        }
     }
     $failure = 'No signed OpenAI CLI >= 0.177.1 with the required flags. Check the installation and permissions.'
     $ready = foreach ($file in ($paths | Sort-Object -Unique)) {

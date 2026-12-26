@@ -11,6 +11,7 @@ import subprocess
 import sys
 import time
 import uuid
+enabled = runpy.run_path(str(Path(__file__).with_name("collab_switch.py")))["enabled"]
 
 INDEX=(Path(os.environ["LOCALAPPDATA"])/"CodexResearchCollab"/"collab-state-v1")
 SCRIPTS=Path.home()/".agents/skills/codex-research-collab/scripts"
@@ -41,6 +42,8 @@ def ls_ready():
     return bool(match and 0<int(match[1])<65536 and os.getenv("ANTIGRAVITY_CSRF_TOKEN","").strip())
 
 def notify(cid,attempts=()):
+    if not enabled():
+        return None
     # Three outcomes: sent, known not sent (None), unknown (False). Never retry an ambiguous send.
     if not ls_ready() or not all(re.fullmatch("[a-f0-9]{32}",v) for v in attempts):
         return None
@@ -243,6 +246,8 @@ def _scan(index=INDEX,check=preview,send=notify,now=None,only=None):
     return stats
 
 def run(index=INDEX,check=preview,send=notify,now=None,only=None):
+    if not enabled():
+        return {"disabled": True, "checked": 0, "notified": 0}
     if not index.is_dir():
         return {"pending":0,"checked":0,"notified":0,"held":0}
     k=ctypes.WinDLL("kernel32",use_last_error=True)
@@ -283,7 +288,7 @@ def selected(args):
 if __name__=="__main__":
     try:
         stats=selected(sys.argv[1:]) if len(sys.argv)>1 else run()
-        if INDEX.is_dir() and any(INDEX.glob("*/*.pending.json")):
+        if enabled() and INDEX.is_dir() and any(INDEX.glob("*/*.pending.json")):
             runpy.run_path(str(Path(__file__).with_name("power_resume.py")))["arm"](rebind=len(sys.argv)==1)
         print("collab-startup-v2",json.dumps(stats),flush=True)
     except (ValueError,OSError,TypeError):

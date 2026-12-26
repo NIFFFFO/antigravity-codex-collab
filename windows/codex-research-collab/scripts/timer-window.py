@@ -29,6 +29,8 @@ def transition(old,action,now,when,handle="",active=True):
     return dict(last_reset_at=last,timer_state=action,handle=handle or old.get("handle",""))
 
 def apply(root,job,cid,action,when,handle="",*,attempt):
+    if action in ("reserve", "pending", "fired"):
+        runpy.run_path(str(Path(__file__).with_name("collab_switch.py")))["require_enabled"]()
     if "/" in handle and not handle.startswith(str(uuid.UUID(cid))+"/task-"):
         raise ValueError("Timer belongs to a different conversation")
     path=local["path_for"](root,job)

@@ -2,6 +2,8 @@
 import json
 import os
 import queue
+import runpy
+from pathlib import Path
 import subprocess
 import threading
 import time
@@ -13,6 +15,7 @@ def read_catalog(cli):
     return _request(cli, True)
 
 def _request(cli, models):
+    runpy.run_path(str(Path(__file__).with_name("collab_switch.py")))["require_enabled"]()
     proc=subprocess.Popen([str(cli),"app-server","--stdio"],stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,creationflags=subprocess.CREATE_NO_WINDOW,
         cwd=os.environ["SystemRoot"])

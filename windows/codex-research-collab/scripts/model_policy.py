@@ -86,7 +86,8 @@ def resolve(a, report, read_catalog):
     automatic = a.model == "auto"
     report.setdefault("model_source", "auto" if automatic else "user")
     a.verified_model = None
-    live = (automatic and (a.run or a.check_usage) and a.quota_state == "unknown" and not unsafe_env())
+    live = ((automatic or report["model_source"] == "default") and (a.run or a.check_usage)
+            and a.quota_state == "unknown" and not unsafe_env())
     sources = local_catalogs(a.cli)
     if live:
         sources["model/list"] = catalog(read_catalog(a.cli), True)

@@ -1,6 +1,6 @@
 interface:
   display_name: "Antigravity 与 Codex 科研协作"
-  short_description: "仅供授权的外部调度端派发受限工单、复核改动和处理执行中断"
+  short_description: "按用户授权双向协作，Codex 可请求 Gemini Neon 只读审查"
   default_prompt: "请用 $codex-research-collab 说明如何由 Antigravity 调度 Codex，当前仅做预检。"
 policy:
   allow_implicit_invocation: false
