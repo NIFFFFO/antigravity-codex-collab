@@ -4,7 +4,7 @@ param(
     [Parameter(Mandatory)][string]$Project,
     [Parameter(Mandatory)][string]$TaskFile,
     [ValidateSet('review','research','implement')][string]$Mode='review',
-    [ValidateNotNullOrEmpty()][string]$Model='auto',
+    [ValidateNotNullOrEmpty()][string]$Model,
     [ValidateNotNullOrEmpty()][string]$Effort,
     [ValidateSet('low','medium','high','xhigh','max')][string]$SuggestedEffort,
     [ValidateSet('ultra','persistent')][string]$UserNamedMode,
@@ -25,12 +25,19 @@ param(
     [switch]$Run
 )
 $ErrorActionPreference = 'Stop'
+if ($Run -or $CheckUsage -or $QueueIfBlocked -or $ResumeCheckpoint) {
+    $state = Join-Path $env:LOCALAPPDATA 'CodexResearchCollab\collab-state-v1\collaboration.mode'
+    if (![IO.File]::Exists($state) -or [IO.File]::ReadAllText($state) -cnotin @('on','both')) {
+        [Console]::Error.WriteLine('Collaboration is off. Use the desktop AI switch first.')
+        exit 2
+    }
+}
 if ($env:CODEX_COLLAB_WORKER) { [Console]::Error.WriteLine('Nested delegation is prohibited.'); exit 2 }
 if (($Run -or $CheckUsage) -and (!$Authorized -or !$PrivacyChecked)) { [Console]::Error.WriteLine('Pre-existing authorization and privacy review required.'); exit 2 }
 $cli = & "$PSScriptRoot\check-codex.ps1" -AsObject -CliPath $CliPath
 if (!$cli) { exit 2 }
 $items = @('-I','-B','-S','-X','utf8',"$PSScriptRoot\dispatch.py",'--cli',$cli.Path,'--project',$Project,'--task',$TaskFile,'--mode',$Mode.ToLowerInvariant(),'--timeout',$TimeoutSec)
-$items += @('--model',$Model.ToLowerInvariant())
+if ($Model) { $items += @('--model',$Model.ToLowerInvariant()) }
 if ($SuggestedEffort) { $items += @('--suggested-effort',$SuggestedEffort.ToLowerInvariant()) }
 if ($UserNamedMode) { $items += @('--user-named-mode',$UserNamedMode.ToLowerInvariant()) }
 if ($Effort) { $items += @('--effort',$Effort.ToLowerInvariant()) }

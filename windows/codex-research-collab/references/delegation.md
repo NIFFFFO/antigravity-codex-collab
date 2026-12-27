@@ -23,6 +23,8 @@ $code = $LASTEXITCODE
 
 ## 工单字段
 
+可选字段 `skills` 为技能名数组。省略或空数组时由执行端自动匹配。手动指定可用 `"skills": ["python-ml-workflow"]` 或在 `goal` 中写 `$python-ml-workflow`，两处指定时合并去重，仅使用点名的技能。用 JSON 文件保留美元符号，避免 PowerShell 变量展开。预检返回 `skill_mode`、`requested_skills` 和 `skill_candidates`。自动模式仅提供候选描述和受限文档路径，手动模式直接附上所选正文。缺失或受限技能应报告，不静默替换。
+
 只接收不超过 64 KiB 的 UTF-8 JSON。使用唯一 `id`、简洁 `goal`、已存在文件名数组 `context`、可写文件名数组 `allow`、至少一项验收要求 `checks`。后三项必须是字符串数组。检查要求由模型阅读，脚本不将文字拼接成 shell 命令。
 
 文件从工作树根目录起算，使用正斜杠、精确相对路径，禁止通配符、链接、凭据、绝对路径和上级目录。新增文件只放到 `allow`。不允许修改项目日志、全局和仓库规则。工单文件本身不能作为目标。
@@ -32,9 +34,9 @@ $code = $LASTEXITCODE
 | `-Mode review` | 默认，只读审查，`allow` 为空 |
 | `-Mode research` | 只读分析、推导、设计，`allow` 为空 |
 | `-Mode implement` | 工作区写入，至少列一个可写文件，保持用户授权范围 |
-| `-Model` | 默认 `auto`，用户指定时按实际模型 ID 校验 |
+| `-Model` | 默认按面板配置，初始为 `auto`，用户指定时按实际模型 ID 校验 |
 | `-Effort` | 仅传用户指定值，优先于调度端建议 |
-| `-SuggestedEffort` | 调度端按难度建议，缺省使用 High |
+| `-SuggestedEffort` | 仅按用户要求建议，缺省使用 medium |
 | `-UserNamedMode` | 仅限本次用户点名的 `ultra` 或 `persistent`。单独使用，不与其他用户指定档位混用 |
 | `-TimeoutSec` | 默认 900 秒，允许 30–7200 秒。超时仅尝试停止此次子进程树 |
 | `-CliPath` | 仅用于点名已核对的 OpenAI 签名版本，仍须通过版本和能力检查 |
@@ -52,14 +54,14 @@ $code = $LASTEXITCODE
 
 本机 Python 以 `~/.gemini/config/sidecars/codex-research-resume/sidecar.json` 的 `command` 为准，监听子进程沿用 `sys.executable`。未装 Sidecar 时才从 PATH 选择。若配置已失效，修复解释器路径后重新检查，不静默换环境。
 
-新工单省略 `-Model` 或传 `auto`。本地预检参考 CLI 内置目录和账户缓存。已授权的正式派单或查量在费用环境允许时，用本机签名 CLI 的 [model/list](https://learn.chatgpt.com/docs/app-server) 核对当前可见型号。目录可能有缓存，预检结果仅供参考。不要把预检型号当成用户指定值回填。若用户明确指定型号或需要保持实验可比性，使用具体 ID 固定版本。断点始终沿用原单的具体型号、档位及点名授权。
+新工单默认读取面板，显式传 `-Model auto` 可要求自动选型。本地预检参考 CLI 内置目录和账户缓存。已授权的正式派单或查量在费用环境允许时，用本机签名 CLI 的 [model/list](https://learn.chatgpt.com/docs/app-server) 核对当前可见型号。目录可能有缓存，预检结果仅供参考。不要把预检型号当成用户指定值回填。若用户明确指定型号或需要保持实验可比性，使用具体 ID 固定版本。断点始终沿用原单的具体型号、档位及点名授权。
 
 “最好”按可验证的通用旗舰标识判断。优先比较稳定版 GPT Astra 和可识别后继旗舰的数字版本，例如 6.10 晚于 6.9。同版本优先官方默认及旗舰说明。新系列须有明确旗舰描述，且为官方推荐默认或 Astra 的升级目标。排除隐藏、预览、轻量、专用及已知额外收费的候选。目录没有统一的性能评分，若命名或字段变化导致无法识别、目录异常、同级并列或选中型号缺少所需档位，停止并说明。不会为匹配档位自动降级到旧版。
 
-回执用 `model` 标明实际请求 ID，`model_source` 区分自动、显式参数和从断点读取，`model_basis` 标明所依据的目录。目录可见性不证明套餐有余量。仍需单独通过套餐窗口、收费风险、权限和隐私检查，使用默认服务层。无新增轮询。
+回执用 `model` 标明实际请求 ID，`model_source` 区分默认、自动、显式参数和从断点读取，`model_basis` 标明所依据的目录。目录可见性不证明套餐有余量。仍需单独通过套餐窗口、收费风险、权限和隐私检查，使用默认服务层。无新增轮询。
 
 CLI 先按签名、版本与参数筛选，满足条件时优先稳定版，再按版本选择。检查安装目录和 PATH，不固定版本哈希。调用采用显式模型、显式推理档、临时会话、禁止自动扩权、UTF-8 标准输入和 JSONL 事件。外层仅返回最后的 JSON 报告，启动信息写标准错误。输出 `model`、`effort` 和 `effort_source` 描述请求参数，不能单独用作服务端执行证明。
 
-Antigravity 可自主建议 `low`、`medium`、`high`、`xhigh` 或 `max`。只有用户在当前任务明确点名 Ultra 或 Persistent（持久模式）时，才可使用 `-UserNamedMode ultra` 或 `-UserNamedMode persistent`。泛称“最高”、复杂程度、工单正文、先前任务和调度建议均不构成点名授权。始终保留防递归、沙箱和超时限制，无法满足时报告限制，不擅自降档。
+用户要求按任务难度选择档位时，Antigravity 可建议 `low`、`medium`、`high`、`xhigh` 或 `max`。只有用户在当前任务明确点名 Ultra 或 Persistent（持久模式）时，才可使用 `-UserNamedMode ultra` 或 `-UserNamedMode persistent`。泛称“最高”、复杂程度、工单正文、先前任务和调度建议均不构成点名授权。始终保留防递归、沙箱和超时限制，无法满足时报告限制，不擅自降档。
 
 例如 `-SuggestedEffort medium -Effort xhigh` 以用户指定的 xhigh 为准。用户只说“最高”时可选常规上限 max，不开启特殊模式。最终 JSON 的 `supported` 列出可常规使用的档位，`explicit_only` 单列可点名的特殊模式。实际可用性还取决于登录、权限和服务端。

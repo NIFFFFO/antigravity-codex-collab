@@ -41,6 +41,8 @@ INDEX=start["INDEX"]
 registry=runpy.run_path(str(base/"local_state.py"))
 
 def pending(root):
+    if not start["enabled"]():
+        return False
     for path in root.glob("*/*.pending.json"):
         try:
             row=registry["load"](path)
